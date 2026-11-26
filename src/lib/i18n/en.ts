@@ -1,8 +1,3 @@
-/**
- * Central UI string dictionary (English).
- * Kept in one place per PROJECT_REQUIREMENTS.md (A3) & UI_UX_DESIGN.md §6.9
- * so Bangla (or additional locales) can be added cleanly later.
- */
 export const uiStrings = {
   app: {
     name: "PharmaDesk",
@@ -31,6 +26,9 @@ export const uiStrings = {
     settings: "Settings",
     audit: "Audit",
     logout: "Sign out",
+    changePassword: "Change password",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
   },
   auth: {
     title: "Sign in to PharmaDesk",
@@ -40,15 +38,39 @@ export const uiStrings = {
     signingIn: "Signing in...",
     tryDemoTitle: "Try demo",
     tryDemoSubtitle: "One-click sign in with synthetic demo data",
+    changePasswordTitle: "Change password",
+    currentPassword: "Current password",
+    newPassword: "New password (min 10 chars)",
+    passwordUpdated: "Password updated successfully.",
+    demoRestrictedNote:
+      "Password changes and user management mutations are disabled for demo accounts.",
     roles: {
       ADMIN: "Admin",
       MANAGER: "Manager",
       CASHIER: "Cashier",
     },
   },
+  users: {
+    title: "User management",
+    subtitle: "Manage staff accounts, roles, and access status.",
+    addUser: "Add user",
+    createUserTitle: "Create staff user",
+    nameLabel: "Full name",
+    emailLabel: "Email address",
+    roleLabel: "Role",
+    passwordLabel: "Temporary password (min 10 chars)",
+    statusActive: "Active",
+    statusInactive: "Inactive",
+    activate: "Activate",
+    deactivate: "Deactivate",
+    resetPassword: "Reset password",
+    resetPasswordTitle: "Reset user password",
+    emptyState: "No staff users found.",
+  },
   common: {
     loading: "Loading...",
     save: "Save",
+    saving: "Saving...",
     cancel: "Cancel",
     confirm: "Confirm",
     search: "Search",
@@ -61,12 +83,16 @@ export const uiStrings = {
     statusLowStock: "Low stock",
     statusExpired: "Expired",
     statusOutOfStock: "Out of stock",
+    actions: "Actions",
+    backToDashboard: "Back to dashboard",
   },
   errors: {
     generic: "Something went wrong. Please try again.",
     unauthorized: "Please sign in to continue.",
-    forbidden: "You do not have permission to perform this action.",
-    notFound: "The requested record was not found.",
+    forbiddenTitle: "403 — Access denied",
+    forbidden: "You do not have permission to view this page.",
+    notFoundTitle: "404 — Page not found",
+    notFound: "The page or record you requested could not be found.",
   },
 } as const;
 
