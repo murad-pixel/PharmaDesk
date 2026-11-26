@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feat/**"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pharmadesk
+          POSTGRES_PASSWORD: pharmadesk_ci_password
+          POSTGRES_DB: pharmadesk_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U pharmadesk -d pharmadesk_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://pharmadesk:pharmadesk_ci_password@localhost:5432/pharmadesk_test?schema=public
+      DIRECT_URL: postgresql://pharmadesk:pharmadesk_ci_password@localhost:5432/pharmadesk_test?schema=public
+      JWT_SECRET: ci-only-secret-key-at-least-32-characters-long
+      APP_URL: http://localhost:3000
+      DEMO_MODE: "false"
+      SESSION_HOURS: "12"
+      LOGIN_MAX_ATTEMPTS: "5"
+      NEXT_PUBLIC_APP_NAME: PharmaDesk
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Build application
+        run: npm run build
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high

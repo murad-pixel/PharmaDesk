@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pharmadesk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pharmadesk
+      POSTGRES_PASSWORD: pharmadesk_dev_password
+      POSTGRES_DB: pharmadesk
+    ports:
+      - "5432:5432"
+    volumes:
+      - pharmadesk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmadesk -d pharmadesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pharmadesk_pgdata:
