@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  CASHIER
+}
+
+enum DosageForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  OINTMENT
+  DROP
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  CARD
+}
+
+enum SaleStatus {
+  COMPLETED
+  VOIDED
+}
+
+enum StockMovementType {
+  PURCHASE
+  SALE
+  SALE_VOID
+  ADJUSTMENT
+  EXPIRED_WRITEOFF
+  OPENING_STOCK
+}
+
+model Pharmacy {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                      String   @db.VarChar(150)
+  address                   String?  @db.Text
+  phone                     String?  @db.VarChar(30)
+  vatPercent                Decimal  @default(0) @map("vat_percent") @db.Decimal(5, 2)
+  cashierMaxDiscountPercent Decimal  @default(10) @map("cashier_max_discount_percent") @db.Decimal(5, 2)
+  lowStockDefault           Int      @default(10) @map("low_stock_default")
+  currency                  String   @default("BDT") @db.Char(3)
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users           User[]
+  categories      Category[]
+  medicines       Medicine[]
+  suppliers       Supplier[]
+  batches         Batch[]
+  purchases       Purchase[]
+  sales           Sale[]
+  stockMovements  StockMovement[]
+  invoiceCounters InvoiceCounter[]
+  auditLogs       AuditLog[]
+  importPreviews  ImportPreview[]
+
+  @@map("pharmacies")
+}
+
+model User {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId       String    @map("pharmacy_id") @db.Uuid
+  name             String    @db.VarChar(100)
+  email            String    @unique @db.VarChar(255)
+  passwordHash     String    @map("password_hash") @db.VarChar(255)
+  role             UserRole
+  isActive         Boolean   @default(true) @map("is_active")
+  tokenVersion     Int       @default(0) @map("token_version")
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy       Pharmacy        @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  purchases      Purchase[]
+  sales          Sale[]          @relation("SalesSoldBy")
+  voidedSales    Sale[]          @relation("SalesVoidedBy")
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+  importPreviews ImportPreview[]
+
+  @@map("users")
+}
+
+model Category {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId String   @map("pharmacy_id") @db.Uuid
+  name       String   @db.VarChar(100)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy  Pharmacy   @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  medicines Medicine[]
+
+  @@unique([pharmacyId, name])
+  @@map("categories")
+}
+
+model Medicine {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId   String     @map("pharmacy_id") @db.Uuid
+  categoryId   String?    @map("category_id") @db.Uuid
+  brandName    String     @map("brand_name") @db.VarChar(150)
+  genericName  String     @map("generic_name") @db.VarChar(150)
+  manufacturer String?    @db.VarChar(150)
+  strength     String?    @db.VarChar(50)
+  dosageForm   DosageForm @map("dosage_form")
+  barcode      String?    @db.VarChar(64)
+  packSize     Int        @default(1) @map("pack_size")
+  reorderLevel Int        @default(10) @map("reorder_level")
+  isControlled Boolean    @default(false) @map("is_controlled")
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy  Pharmacy   @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  category  Category?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  batches   Batch[]
+  saleItems SaleItem[]
+
+  @@unique([pharmacyId, brandName, strength, dosageForm])
+  @@index([barcode])
+  @@map("medicines")
+}
+
+model Supplier {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId String   @map("pharmacy_id") @db.Uuid
+  name       String   @db.VarChar(150)
+  phone      String?  @db.VarChar(30)
+  address    String?  @db.Text
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy  Pharmacy   @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  purchases Purchase[]
+
+  @@map("suppliers")
+}
+
+model Batch {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId    String   @map("pharmacy_id") @db.Uuid
+  medicineId    String   @map("medicine_id") @db.Uuid
+  batchNo       String   @map("batch_no") @db.VarChar(60)
+  expiryDate    DateTime @map("expiry_date") @db.Date
+  purchasePrice Decimal  @map("purchase_price") @db.Decimal(12, 2)
+  salePrice     Decimal  @map("sale_price") @db.Decimal(12, 2)
+  quantity      Int
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy       Pharmacy        @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  medicine       Medicine        @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  purchaseItems  PurchaseItem[]
+  saleItems      SaleItem[]
+  stockMovements StockMovement[]
+
+  @@unique([medicineId, batchNo, expiryDate])
+  @@index([expiryDate])
+  @@map("batches")
+}
+
+model Purchase {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId        String   @map("pharmacy_id") @db.Uuid
+  supplierId        String   @map("supplier_id") @db.Uuid
+  supplierInvoiceNo String?  @map("supplier_invoice_no") @db.VarChar(60)
+  purchaseDate      DateTime @map("purchase_date") @db.Date
+  totalAmount       Decimal  @map("total_amount") @db.Decimal(12, 2)
+  paidAmount        Decimal  @default(0) @map("paid_amount") @db.Decimal(12, 2)
+  createdBy         String?  @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy      Pharmacy       @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  supplier      Supplier       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  createdByUser User?          @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  items         PurchaseItem[]
+
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  purchaseId String   @map("purchase_id") @db.Uuid
+  batchId    String   @map("batch_id") @db.Uuid
+  quantity   Int
+  unitCost   Decimal  @map("unit_cost") @db.Decimal(12, 2)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  batch    Batch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@map("purchase_items")
+}
+
+model Sale {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId      String        @map("pharmacy_id") @db.Uuid
+  invoiceNo       String        @map("invoice_no") @db.VarChar(30)
+  soldBy          String        @map("sold_by") @db.Uuid
+  subtotal        Decimal       @db.Decimal(12, 2)
+  discountAmount  Decimal       @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  vatAmount       Decimal       @default(0) @map("vat_amount") @db.Decimal(12, 2)
+  total           Decimal       @db.Decimal(12, 2)
+  paymentMethod   PaymentMethod @map("payment_method")
+  amountReceived  Decimal?      @map("amount_received") @db.Decimal(12, 2)
+  status          SaleStatus    @default(COMPLETED)
+  voidedBy        String?       @map("voided_by") @db.Uuid
+  voidedAt        DateTime?     @map("voided_at") @db.Timestamptz(6)
+  voidReason      String?       @map("void_reason") @db.Text
+  soldAt          DateTime      @default(now()) @map("sold_at") @db.Timestamptz(6)
+  clientRequestId String?       @map("client_request_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy     Pharmacy   @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  soldByUser   User       @relation("SalesSoldBy", fields: [soldBy], references: [id], onDelete: Restrict)
+  voidedByUser User?      @relation("SalesVoidedBy", fields: [voidedBy], references: [id], onDelete: Restrict)
+  items        SaleItem[]
+
+  @@unique([pharmacyId, invoiceNo])
+  @@unique([pharmacyId, clientRequestId])
+  @@map("sales")
+}
+
+model SaleItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId     String   @map("sale_id") @db.Uuid
+  batchId    String   @map("batch_id") @db.Uuid
+  medicineId String   @map("medicine_id") @db.Uuid
+  quantity   Int
+  unitPrice  Decimal  @map("unit_price") @db.Decimal(12, 2)
+  unitCost   Decimal  @map("unit_cost") @db.Decimal(12, 2)
+  lineTotal  Decimal  @map("line_total") @db.Decimal(12, 2)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sale     Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  batch    Batch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+
+  @@map("sale_items")
+}
+
+model StockMovement {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId     String            @map("pharmacy_id") @db.Uuid
+  batchId        String            @map("batch_id") @db.Uuid
+  type           StockMovementType
+  quantityChange Int               @map("quantity_change")
+  reason         String?           @db.Text
+  referenceType  String?           @map("reference_type") @db.VarChar(30)
+  referenceId    String?           @map("reference_id") @db.Uuid
+  userId         String?           @map("user_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  batch    Batch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
+  @@map("stock_movements")
+}
+
+model InvoiceCounter {
+  pharmacyId String   @map("pharmacy_id") @db.Uuid
+  year       Int
+  lastNumber Int      @map("last_number")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+
+  @@id([pharmacyId, year])
+  @@map("invoice_counters")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId String   @map("pharmacy_id") @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String   @db.VarChar(60)
+  entityType String?  @map("entity_type") @db.VarChar(40)
+  entityId   String?  @map("entity_id") @db.Uuid
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([pharmacyId, createdAt])
+  @@map("audit_logs")
+}
+
+model RateLimit {
+  key         String   @id @db.VarChar(255)
+  windowStart DateTime @map("window_start") @db.Timestamptz(6)
+  count       Int      @default(1)
+
+  @@map("rate_limits")
+}
+
+model ImportPreview {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pharmacyId String    @map("pharmacy_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  token      String    @unique @db.VarChar(100)
+  payload    Json
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("import_previews")
+}
