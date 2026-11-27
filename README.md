@@ -1,158 +1,278 @@
 # PharmaDesk
+# 💊 PharmaDesk
 
-A full-stack, multi-tenant, audit-ready **Pharmacy & Medical Store Management System** built with **Next.js 16 (App Router)**, **TypeScript**, **Prisma ORM**, and **PostgreSQL**.
+### Modern Pharmacy Management & Sales Recording System
 
----
+PharmaDesk is a web-based pharmacy management system designed to simplify daily medical store operations. It helps pharmacy owners and staff manage medicines, inventory, suppliers, purchases, sales, and stock records through a centralized platform.
 
-## Core Features
-
-- **Authentication & Role-Based Access Control (RBAC)**
-  - Cookie-based `HttpOnly` JWT authentication (`jose`), `bcryptjs` password hashing, rate-limited brute-force lockout, and session revocation via `token_version`.
-  - Three roles: **ADMIN**, **MANAGER**, and **CASHIER** with route-level and API-level permission enforcement.
-- **Medicine Catalog & Bulk Excel Import**
-  - Categories and medicines CRUD with fast PostgreSQL trigram search.
-  - Multi-step `.xlsx` bulk catalog import (`exceljs`) with validation preview, duplicate barcode handling, and spreadsheet formula-injection protection.
-- **Suppliers & Purchasing**
-  - Supplier directory and multi-item purchase order entry.
-  - Transactional stock receiving that automatically creates dated inventory batches and records immutable `PURCHASE_RECEIVED` ledger entries, plus supplier payment tracking.
-- **Batch Inventory & Expiry Management (FEFO)**
-  - Batch-level quantity, purchase cost, selling price, and expiry date tracking.
-  - Stock adjustments with reason codes, expired-stock write-off workflows, low-stock/expiry alerts, and a stock ledger consistency verifier.
-  - Database-level `CHECK (quantity >= 0)` constraint and append-only `stock_movements` trigger enforcement.
-- **Point of Sale (POS) & Sales Engine**
-  - Fast product lookup, keyboard barcode entry, and live webcam/camera barcode scanning (`@zxing/browser`).
-  - Atomic **FEFO (First Expired, First Out)** multi-batch allocation using PostgreSQL row locks (`SELECT ... FOR UPDATE`).
-  - Idempotent checkout (`clientRequestId`), sequential invoice numbering (`INV-YYYY-XXXXXX`), server-enforced cashier discount limits, printable receipts, and full sale voiding with automatic batch stock restoration.
-- **Executive Dashboard & Financial Reports**
-  - Today's sales KPIs, low-stock and expiring-soon alerts, and a 7-day revenue trend chart (`recharts`).
-  - Tabbed reports for **Sales Summary**, **Profit & Margin (COGS)**, **Stock Valuation (Cost & Retail)**, **Top-Selling Medicines**, and **Expiry Wastage**, with 1-click formula-safe CSV export.
-- **Administration & Audit Trail**
-  - Pharmacy profile, receipt footer, currency symbol, low-stock threshold, and cashier discount settings (`/admin/settings`).
-  - Staff user management (`/admin/users`) and filterable audit log viewer (`/admin/audit`).
+The project focuses on making pharmacy operations more organized, efficient, and reliable.
 
 ---
 
-## Tech Stack
+## ✨ Key Features
 
-- **Framework:** Next.js 16 (App Router, Turbopack), React 19, TypeScript
-- **Styling & UI:** Tailwind CSS v4, Lucide Icons, Recharts
-- **Validation & Forms:** Zod, React Hook Form
-- **Database & ORM:** PostgreSQL 16+, Prisma ORM (`decimal.js` for financial precision)
-- **Authentication & Security:** `jose` (JWT in `HttpOnly` cookies), `bcryptjs`, Origin-header CSRF protection, strict HTTP security headers
-- **Excel & Scanning:** `exceljs`, `@zxing/browser`
-- **Testing:** Vitest (unit & integration), Playwright (E2E)
+- **Dashboard & Management** – Centralized pharmacy management.
+- **Medicine Management** – Manage medicine names, generic names, manufacturers, categories, strengths, and dosage forms.
+- **Inventory Management** – Track medicine quantities, batches, and stock movements.
+- **Expiry Tracking** – Store batch-wise expiry dates to help monitor expiring medicines.
+- **Sales Management** – Record medicine sales and generate unique invoice numbers.
+- **Purchase Management** – Maintain purchase records and supplier information.
+- **Supplier Management** – Organize supplier details and purchase history.
+- **Role-Based Access** – Support for Admin, Manager, and Cashier roles.
+- **Payment Methods** – Support for Cash, bKash, Nagad, and Card.
+- **Stock Alerts** – Configure reorder levels and low-stock thresholds.
+- **Audit Logs** – Maintain records of important system activities.
+- **Data Import Support** – Import workflow with preview records.
 
 ---
 
-## Project Structure
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16 | Full-stack web framework |
+| React 19 | User interface |
+| TypeScript | Type-safe development |
+| Tailwind CSS 4 | Styling |
+| PostgreSQL | Relational database |
+| Prisma ORM | Database management |
+| React Query | Server-state management |
+| React Hook Form | Form management |
+| Zod | Data validation |
+| Recharts | Data visualization |
+| Vitest | Unit testing |
+| Playwright | End-to-end testing |
+| Docker | Local database environment |
+
+---
+
+## 📂 Project Structure
 
 ```text
-├── prisma/
-│   ├── schema.prisma        # Multi-tenant PostgreSQL schema
-│   ├── migrations/          # SQL migrations, triggers, and constraints
-│   └── seed.ts              # Synthetic demo dataset (medicines, batches, sales)
-├── src/
-│   ├── app/
-│   │   ├── (auth)/          # Login page
-│   │   ├── (app)/           # Protected pages (pos, inventory, purchases, sales, reports, admin, etc.)
-│   │   └── api/v1/          # REST API endpoints
-│   ├── components/          # Shared UI components & layout shell
-│   ├── features/            # Feature-specific client views
-│   └── server/
-│       ├── config/          # Environment validation
-│       ├── lib/             # Auth, CSV export, Prisma client, RBAC, rate limiter
-│       └── modules/         # Domain schemas & transactional services
-├── tests/
-│   ├── phase0/ ... phase6/  # Automated Vitest integration & concurrency tests
-├── docker-compose.yml       # Local PostgreSQL 16 container setup
-└── .env.example             # Environment variable template
+PharmaDesk/
+│
+├── docs/                  # Project documentation
+├── prisma/                # Database schema and migrations
+│   └── seed.ts            # Demo data seeding
+│
+├── src/                   # Application source code
+│
+├── tests/                 # Application tests
+│
+├── .github/
+│   └── workflows/         # GitHub Actions
+│
+├── .env.example           # Environment variables example
+├── docker-compose.yml     # PostgreSQL configuration
+├── package.json           # Dependencies and scripts
+├── next.config.ts         # Next.js configuration
+├── tsconfig.json          # TypeScript configuration
+└── README.md
 ```
 
 ---
 
-## Getting Started
+## 🚀 Getting Started
 
-### 1. Prerequisites
-- **Node.js** 20+
-- **PostgreSQL** 16+ (or Docker with Docker Compose)
+Follow these instructions to run PharmaDesk locally.
 
-### 2. Install Dependencies
+### Prerequisites
+
+Make sure you have installed:
+
+- Node.js 20.9 or later
+- npm
+- Docker and Docker Compose
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/murad-pixel/PharmaDesk.git
+```
+
+### 2. Navigate to the Project
+
+```bash
+cd PharmaDesk
+```
+
+### 3. Install Dependencies
+
 ```bash
 npm install
 ```
 
-### 3. Configure Environment Variables
-Copy `.env.example` to `.env` and update values as needed:
+### 4. Configure Environment Variables
+
+Create your environment file:
+
 ```bash
 cp .env.example .env
 ```
 
-Generate a strong `JWT_SECRET` (minimum 32 characters):
-```bash
-openssl rand -base64 32
-```
+Update the environment variables according to your local configuration.
 
-Example `.env`:
-```env
-DATABASE_URL="postgresql://pharmadesk:pharmadesk_dev_password@localhost:5432/pharmadesk?schema=public"
-DIRECT_URL="postgresql://pharmadesk:pharmadesk_dev_password@localhost:5432/pharmadesk?schema=public"
-JWT_SECRET="replace-with-a-32-byte-minimum-random-secret-key"
-SESSION_HOURS="12"
-LOGIN_MAX_ATTEMPTS="5"
-APP_URL="http://localhost:3000"
-DEMO_MODE="true"
-NEXT_PUBLIC_APP_NAME="PharmaDesk"
-```
+### 5. Start PostgreSQL
 
-### 4. Start PostgreSQL & Migrate the Database
-Using the included Docker Compose configuration:
+Run the database using Docker Compose:
+
 ```bash
 docker compose up -d
 ```
 
-Generate the Prisma client, apply migrations, and seed demo data:
+### 6. Generate Prisma Client
+
 ```bash
-npm run prisma:generate
-npm run prisma:deploy
+npx prisma generate
+```
+
+### 7. Run Database Migrations
+
+```bash
+npx prisma migrate dev
+```
+
+### 8. Seed Demo Data (Optional)
+
+```bash
 npm run seed:demo
 ```
 
-### 5. Run the Development Server
+### 9. Start the Development Server
+
 ```bash
 npm run dev
 ```
 
-Open **http://localhost:3000** in your browser.
+Open your browser and visit:
+
+**http://localhost:3000**
 
 ---
 
-## Demo Accounts
+## ⚙️ Environment Variables
 
-When `npm run seed:demo` has been run, the following pre-configured accounts are available:
+The project uses the following environment variables:
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin@demo.com` | `AdminDemo#2026` |
-| **Manager** | `manager@demo.com` | `ManagerDemo#2026` |
-| **Cashier** | `cashier@demo.com` | `CashierDemo#2026` |
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection URL |
+| `DIRECT_URL` | Direct database connection for Prisma migrations |
+| `JWT_SECRET` | Secret key for authentication |
+| `SESSION_HOURS` | Session duration |
+| `LOGIN_MAX_ATTEMPTS` | Maximum login attempts |
+| `APP_URL` | Application URL |
+| `DEMO_MODE` | Enables demo mode configuration |
+| `NEXT_PUBLIC_APP_NAME` | Application name |
+
+**Important:** Never commit your actual `.env` file or production secrets to GitHub.
 
 ---
 
-## Scripts & Testing
+## 🧪 Testing & Development
+
+Run the following commands for development and quality checks.
 
 | Command | Description |
-| :--- | :--- |
-| `npm run dev` | Start Next.js development server with Turbopack |
-| `npm run build` | Build production bundle |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Build production application |
 | `npm run start` | Start production server |
-| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint |
-| `npm run test` | Run Vitest unit & integration test suite |
+| `npm run typecheck` | Check TypeScript types |
+| `npm run test` | Run unit tests |
+| `npm run test:watch` | Run tests in watch mode |
 | `npm run test:e2e` | Run Playwright end-to-end tests |
-| `npm run seed:demo` | Seed realistic demo pharmacy data |
 
 ---
 
-## Post-MVP Backlog
+## 🗄️ Database
 
-Planned future enhancements are tracked in [`BACKLOG.md`](./BACKLOG.md), including customer credit/loyalty accounts, partial returns, offline PWA support, automated SMS/email alerts, live payment gateway integration, Bangla localization, and dark mode.
+PharmaDesk uses PostgreSQL with Prisma ORM.
+
+The database schema includes:
+
+- Pharmacy
+- Users
+- Categories
+- Medicines
+- Suppliers
+- Batches
+- Purchases
+- Purchase Items
+- Sales
+- Sale Items
+- Stock Movements
+- Invoice Counters
+- Audit Logs
+- Rate Limits
+- Import Previews
+
+The database is designed to organize pharmacy operations and maintain relationships between medicines, inventory, purchases, and sales.
+
+---
+
+## 🔐 Security
+
+The project includes security-related components such as:
+
+- Password hashing with bcrypt.
+- JWT-based authentication support.
+- Role-based user permissions.
+- Login attempt limits.
+- Session configuration.
+- Audit logging.
+
+---
+
+## 🤝 Contributing
+
+Contributions, suggestions, and improvements are welcome!
+
+1. Fork the repository.
+2. Create a new branch.
+
+```bash
+git checkout -b feature/your-feature-name
+```
+
+3. Commit your changes.
+
+```bash
+git commit -m "Add: your feature description"
+```
+
+4. Push your branch.
+
+```bash
+git push origin feature/your-feature-name
+```
+
+5. Open a Pull Request.
+
+---
+
+## 📌 Project Information
+
+| Detail | Information |
+|---|---|
+| Project Name | PharmaDesk |
+| Category | Pharmacy Management System |
+| Repository | [GitHub - PharmaDesk](https://github.com/murad-pixel/PharmaDesk) |
+| License | Not specified |
+
+---
+
+## 👨‍💻 Author
+
+**Murad Hosaain**
+
+GitHub: [@murad-pixel](https://github.com/murad-pixel)
+
+---
+
+<p align="center">
+  <b>PharmaDesk</b><br>
+  Making Pharmacy Management Simpler and Smarter. 💊
+</p>
